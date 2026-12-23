@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17-alpine
+    profiles: [local]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-production}
+      DB_URL: ${DB_URL:?Set DB_URL}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-${POSTGRES_PASSWORD:-}}
+      DB_BASELINE: ${DB_BASELINE:-false}
+      DB_BASELINE_VERSION: ${DB_BASELINE_VERSION:-9}
+      POOL_SIZE: ${POOL_SIZE:-6}
+      API_DOCS: ${API_DOCS:-false}
+      STORAGE_SECRET: ${STORAGE_SECRET:-}
+      PHOTO_RETENTION_DAYS: ${PHOTO_RETENTION_DAYS:-0}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      ADMIN_UID: ${ADMIN_UID:-}
+      GATEWAY_URL: ${GATEWAY_URL:-}
+      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /api/v1/public/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 12s
+      timeout: 5s
+      retries: 10
+      start_period: 35s
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_URL:-}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+        VITE_LOCAL_AUTH: ${VITE_LOCAL_AUTH:-false}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:8088:80"]
+volumes:
+  data:

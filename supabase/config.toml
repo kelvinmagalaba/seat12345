@@ -1,0 +1,2 @@
+[functions.venueflow-gateway]
+verify_jwt = false
