@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+target/
+dist/
+test-results/
+playwright-report/
+*.log
+*.class
+.DS_Store
+.idea/
+.vscode/
+supabase/.temp/
+/VenueFlow-Mobile.html
